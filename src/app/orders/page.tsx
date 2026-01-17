@@ -10,12 +10,24 @@ import PermissionGuard from "@/components/PermissionGuard";
 
 export default async function OrdersPage() {
   const transactions = await prisma.factInventory.findMany({
-    where: { approvalStatus: 'APPROVED' },
     orderBy: { transactionDate: 'desc' },
     include: { product: true, supplier: true }
   });
 
-  const productList = await prisma.product.findMany();
+  const productsWithFacts = await prisma.product.findMany({
+    include: {
+      facts: {
+        select: { type: true, quantity: true }
+      }
+    }
+  });
+
+  const productList = productsWithFacts.map(product => {
+    const stock = product.facts.reduce((acc, fact) => {
+      return acc + (fact.type === 'IN' ? fact.quantity : -fact.quantity);
+    }, 0);
+    return { ...product, stock };
+  });
 
   return (
     <PermissionGuard requiredPermission="orders_view">
@@ -43,7 +55,8 @@ export default async function OrdersPage() {
                 <TableHead>Supplier</TableHead>
                 <TableHead>Nama Penerima</TableHead>
                 <TableHead className="text-right">Jumlah</TableHead>
-                <TableHead className="text-right">Nilai (Rp)</TableHead>
+                <TableHead className="text-right">Harga Satuan</TableHead>
+                <TableHead className="text-right">Nilai Total (IDR)</TableHead>
                 <TableHead className="text-center w-[100px]">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -68,6 +81,7 @@ export default async function OrdersPage() {
                     <TableCell>{item.supplier.name}</TableCell>
                     <TableCell>{(item as any).recipientName || '-'}</TableCell>
                     <TableCell className="text-right font-bold">{item.quantity}</TableCell>
+                    <TableCell className="text-right">{(item.amount / item.quantity).toLocaleString('id-ID')}</TableCell>
                     <TableCell className="text-right">{item.amount.toLocaleString('id-ID')}</TableCell>
 
                     {/* KOLOM AKSI: EDIT & DELETE */}
