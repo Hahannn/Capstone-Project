@@ -32,15 +32,14 @@ model FactInventory {
   amount          Int
   status          String   @default("completed") // "pending", "completed", "warning"
   notes           String?
-  
+
   productId       String
   product         Product  @relation(fields: [productId], references: [id])
   supplierId      String
   supplier        Supplier @relation(fields: [supplierId], references: [id])
 
   approvalStatus  String   @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED"
-  signatureId     String?
-  signature       Signature?     @relation("FactInventorySignature", fields: [signatureId], references: [id])
+  recipientName   String?
   approvedById    String?
   approvedBy      User?          @relation("UserApprovals", fields: [approvedById], references: [id])
   approvedAt      DateTime?
@@ -115,13 +114,11 @@ model RolePermission {
 
 model Signature {
   id           String   @id @default(uuid())
-  imageData    String?
+  imageData    String?  @db.LongText
   filePath     String?
   signerUserId String?
   signer       User?    @relation(fields: [signerUserId], references: [id])
   createdAt    DateTime @default(now())
-  
-  facts        FactInventory[] @relation("FactInventorySignature")
 }
 
 model MechanicNote {

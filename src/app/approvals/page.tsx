@@ -1,6 +1,5 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import SignatureCanvas from "@/components/SignatureCanvas";
 import PermissionGuard from "@/components/PermissionGuard";
 
 type Transaction = {
@@ -12,12 +11,13 @@ type Transaction = {
   approvalStatus: string;
   product: { name: string; sku: string };
   supplier: { name: string };
+  approvedBy?: { name: string; email: string };
 };
 
 export default function ApprovalsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [signature, setSignature] = useState<string | null>(null);
+  const [recipientName, setRecipientName] = useState<string>("");
   const [token, setToken] = useState<string>("");
   const [message, setMessage] = useState("");
 
@@ -50,14 +50,14 @@ export default function ApprovalsPage() {
         body: JSON.stringify({
           factId: selectedId,
           decision,
-          signatureBase64: decision === "APPROVED" ? signature : undefined,
+          recipientName: decision === "APPROVED" ? recipientName : undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Approval gagal");
       setMessage(`Transaksi ${decision === "APPROVED" ? "disetujui" : "ditolak"} ✓`);
       setSelectedId(null);
-      setSignature(null);
+      setRecipientName("");
       fetchPendingTransactions();
     } catch (e: any) {
       setMessage("Error: " + e.message);
@@ -109,14 +109,20 @@ export default function ApprovalsPage() {
         {selectedId && (
           <div className="mt-4 space-y-4 border-t pt-4">
             <div>
-              <label className="text-sm font-medium mb-2 block">Tanda Tangan (wajib untuk APPROVED)</label>
-              <SignatureCanvas onSignatureChange={setSignature} width={500} height={150} />
+              <label className="text-sm font-medium mb-2 block">Nama Penerima (wajib untuk APPROVED)</label>
+              <input
+                type="text"
+                value={recipientName}
+                onChange={(e) => setRecipientName(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Masukkan nama penerima"
+              />
             </div>
 
             <div className="flex gap-2">
               <button
                 onClick={() => handleApprove("APPROVED")}
-                disabled={!signature}
+                disabled={!recipientName.trim()}
                 className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Setujui (APPROVED)

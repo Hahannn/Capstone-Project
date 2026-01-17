@@ -10,6 +10,7 @@ import PermissionGuard from "@/components/PermissionGuard";
 
 export default async function OrdersPage() {
   const transactions = await prisma.factInventory.findMany({
+    where: { approvalStatus: 'APPROVED' },
     orderBy: { transactionDate: 'desc' },
     include: { product: true, supplier: true }
   });
@@ -40,6 +41,7 @@ export default async function OrdersPage() {
                 <TableHead>Tipe</TableHead>
                 <TableHead>Nama Barang</TableHead>
                 <TableHead>Supplier</TableHead>
+                <TableHead>Nama Penerima</TableHead>
                 <TableHead className="text-right">Jumlah</TableHead>
                 <TableHead className="text-right">Nilai (Rp)</TableHead>
                 <TableHead className="text-center w-[100px]">Aksi</TableHead>
@@ -64,9 +66,10 @@ export default async function OrdersPage() {
                       <div className="flex flex-col"><span className="font-medium">{item.product.name}</span><span className="text-xs text-muted-foreground">{item.product.category}</span></div>
                     </TableCell>
                     <TableCell>{item.supplier.name}</TableCell>
+                    <TableCell>{(item as any).recipientName || '-'}</TableCell>
                     <TableCell className="text-right font-bold">{item.quantity}</TableCell>
                     <TableCell className="text-right">{item.amount.toLocaleString('id-ID')}</TableCell>
-                    
+
                     {/* KOLOM AKSI: EDIT & DELETE */}
                     <TableCell className="text-center">
                       <div className="flex items-center justify-center gap-1">

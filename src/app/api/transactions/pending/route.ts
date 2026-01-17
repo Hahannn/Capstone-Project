@@ -10,11 +10,10 @@ export async function GET(req: Request) {
         type: "IN",
         approvalStatus: status
       },
-      include: { 
-        product: true, 
+      include: {
+        product: true,
         supplier: true,
-        approvedBy: { select: { name: true, email: true } },
-        signature: true
+        approvedBy: { select: { name: true, email: true } }
       },
       orderBy: { transactionDate: 'desc' }
     });
